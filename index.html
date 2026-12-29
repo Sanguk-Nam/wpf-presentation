@@ -1,0 +1,1972 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>차세대 엔터프라이즈 UI 혁신: WinForms에서 WPF로의 전환 전략</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (3D 렌더링 및 인터랙티브 모델링) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Noto Sans KR & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#060A14',
+                            900: '#0B1120',
+                            800: '#11192E',
+                            700: '#1A2542',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 커스텀 스크롤바 및 기본 스타일 */
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #060A14;
+            color: #F8FAFC;
+            font-family: 'Noto Sans KR', sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* 글래스모피즘 패널 */
+        .glass-card {
+            background: rgba(17, 25, 46, 0.65);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(99, 102, 241, 0.22);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .glass-card:hover {
+            border-color: rgba(6, 182, 212, 0.45);
+            box-shadow: 0 12px 40px rgba(6, 182, 212, 0.12);
+        }
+
+        /* 네온 텍스트 및 그라디언트 */
+        .text-gradient-cyan {
+            background: linear-gradient(135deg, #22D3EE 0%, #6366F1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .bg-grid-pattern {
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(99, 102, 241, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(99, 102, 241, 0.06) 1px, transparent 1px);
+        }
+
+        /* 슬라이드 전환 애니메이션 */
+        .slide-section {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(18px) scale(0.99);
+            transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.45s;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        .slide-section.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+            z-index: 10;
+        }
+
+        /* 슬라이드 내부 스크롤바 커스텀 */
+        .slide-section::-webkit-scrollbar {
+            width: 6px;
+        }
+        .slide-section::-webkit-scrollbar-track {
+            background: rgba(11, 17, 32, 0.5);
+        }
+        .slide-section::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.4);
+            border-radius: 9999px;
+        }
+
+        /* High-DPI 비교용 블러 효과 */
+        .winforms-blur {
+            filter: blur(1.6px) contrast(0.92);
+            image-rendering: pixelated;
+        }
+
+        /* 데이터 흐름 펄스 애니메이션 */
+        @keyframes pulseFlow {
+            0%, 100% { opacity: 0.4; transform: scale(0.98); }
+            50% { opacity: 1; transform: scale(1.02); }
+        }
+        .animate-pulse-flow {
+            animation: pulseFlow 2.5s infinite ease-in-out;
+        }
+
+        /* 캔버스 컨테이너 */
+        #hero-3d-canvas, #interactive-3d-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="bg-navy-950 text-slate-100 h-screen w-screen flex flex-col justify-between bg-grid-pattern">
+
+    <!-- 상단 헤더 바 (브랜딩 및 현재 섹션 안내) -->
+    <header class="h-14 px-4 sm:px-8 border-b border-slate-800/80 bg-navy-900/85 backdrop-blur-md flex items-center justify-between z-30 shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                </svg>
+            </div>
+            <div>
+                <span class="text-xs font-mono uppercase tracking-wider text-cyan-400 block leading-none">ENTERPRISE UI MODERNIZATION</span>
+                <span class="text-sm font-bold text-slate-100 tracking-tight">WinForms → WPF 차세대 아키텍처 제안</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3 sm:gap-5">
+            <span id="header-slide-tag" class="hidden md:inline-block px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                01. 전략적 비전 및 개요
+            </span>
+            <button onclick="toggleOverviewModal(true)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition cursor-pointer" title="전체 슬라이드 목차 (G)">
+                <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                </svg>
+                <span>전체 목차</span>
+            </button>
+            <button onclick="toggleFullScreen()" class="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer" title="전체화면 전환">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 프레젠테이션 뷰포트 영역 -->
+    <main class="relative flex-1 w-full max-w-[1440px] mx-auto overflow-hidden">
+
+        <!-- =====================================================================
+             SLIDE 01: 표지 (Cover) + 실시간 3D 기하학 배경
+        ====================================================================== -->
+        <section id="slide-1" class="slide-section active flex items-center justify-center p-6 sm:p-12">
+            <!-- Three.js 3D 배경 캔버스 -->
+            <div class="absolute inset-0 z-0 opacity-75 pointer-events-auto">
+                <canvas id="hero-3d-canvas"></canvas>
+            </div>
+            <!-- 비네트 그라데이션 오버레이 -->
+            <div class="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/75 to-transparent z-0 pointer-events-none"></div>
+
+            <div class="relative z-10 w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div class="lg:col-span-8 space-y-6">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs sm:text-sm font-semibold">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                        ENTERPRISE DESKTOP TRANSFORMATION PROPOSAL
+                    </div>
+
+                    <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.18]">
+                        차세대 엔터프라이즈 UI 혁신:<br>
+                        <span class="text-gradient-cyan">WinForms에서 WPF로의</span><br>
+                        전략적 전환 가이드
+                    </h1>
+
+                    <p class="text-slate-300 text-base sm:text-lg max-w-2xl leading-relaxed font-normal">
+                        레거시 GDI+ 기반 인터페이스의 한계를 넘어, DirectX 하드웨어 가속, 4K 초고해상도 벡터 렌더링, 네이티브 3D 디지털 트윈 및 MVVM 아키텍처로 비즈니스 경쟁력을 극대화합니다.
+                    </p>
+
+                    <!-- 핵심 가치 4대 배지 -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                        <div class="glass-card rounded-xl p-3.5 border-l-4 border-l-cyan-400">
+                            <div class="text-cyan-400 text-xs font-mono font-bold mb-1">01 / ENGINE</div>
+                            <div class="text-sm font-bold text-white">DirectX GPU 가속</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">60FPS+ 초고속 렌더링</div>
+                        </div>
+                        <div class="glass-card rounded-xl p-3.5 border-l-4 border-l-indigo-400">
+                            <div class="text-indigo-400 text-xs font-mono font-bold mb-1">02 / MARKUP</div>
+                            <div class="text-sm font-bold text-white">XAML 선언적 UI</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">디자이너·개발자 완벽 분리</div>
+                        </div>
+                        <div class="glass-card rounded-xl p-3.5 border-l-4 border-l-emerald-400">
+                            <div class="text-emerald-400 text-xs font-mono font-bold mb-1">03 / SPATIAL</div>
+                            <div class="text-sm font-bold text-white">네이티브 3D 통합</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">Viewport3D 디지털 트윈</div>
+                        </div>
+                        <div class="glass-card rounded-xl p-3.5 border-l-4 border-l-amber-400">
+                            <div class="text-amber-400 text-xs font-mono font-bold mb-1">04 / PATTERN</div>
+                            <div class="text-sm font-bold text-white">MVVM 아키텍처</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">유지보수 및 테스트 최적화</div>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex flex-wrap items-center gap-4">
+                        <button onclick="goToSlide(2)" class="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-sm shadow-lg shadow-cyan-500/25 flex items-center gap-2 transition transform hover:-translate-y-0.5 cursor-pointer">
+                            <span>프레젠테이션 시작하기</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                        </button>
+                        <button onclick="goToSlide(5)" class="px-5 py-3 rounded-xl glass-card hover:bg-slate-800/80 text-cyan-300 font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5"/></svg>
+                            <span>3D 모델링 인터랙티브 데모 바로보기</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 우측 3D 인터랙션 안내 플로팅 뱃지 -->
+                <div class="hidden lg:flex lg:col-span-4 justify-end items-end h-full">
+                    <div class="glass-card rounded-2xl p-4 max-w-xs text-right border-cyan-500/30">
+                        <div class="text-xs font-mono text-cyan-400 flex items-center justify-end gap-1.5 mb-1">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            LIVE 3D ENGINE ACTIVE
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            배경의 3D 벡터 코어를 마우스로 드래그하여 회전해 보세요. 슬라이드 05에서는 실제 산업용 3D 설비 및 아키텍처 모델을 직접 제어할 수 있습니다.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLIDE 02: 경영진 요약 (Executive Summary)
+        ====================================================================== -->
+        <section id="slide-2" class="slide-section p-6 sm:p-10 flex flex-col justify-center">
+            <div class="max-w-6xl mx-auto w-full space-y-6">
+                <div class="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-mono text-cyan-400 font-bold tracking-wider">02 / EXECUTIVE SUMMARY</span>
+                        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">왜 지금 <span class="text-gradient-cyan">WPF 전환</span>이 필수적인가?</h2>
+                    </div>
+                    <p class="text-sm text-slate-400 mt-2 md:mt-0">비즈니스 ROI 및 엔터프라이즈 시스템 현대화 핵심 지표</p>
+                </div>
+
+                <!-- 4대 핵심 KPI 카드 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="glass-card rounded-2xl p-5 relative overflow-hidden">
+                        <div class="absolute -right-4 -top-4 w-20 h-20 rounded-full bg-cyan-500/10"></div>
+                        <div class="text-xs font-semibold text-cyan-400 uppercase tracking-wider">UI 개발 생산성 향상</div>
+                        <div class="text-3xl sm:text-4xl font-extrabold text-white my-2">+42<span class="text-xl text-cyan-400">%</span></div>
+                        <p class="text-xs text-slate-300 leading-relaxed">XAML 선언형 마크업과 데이터 바인딩으로 보일러플레이트 UI 코드 대폭 감소</p>
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+                            <div class="bg-gradient-to-r from-cyan-400 to-indigo-500 h-full w-[82%]"></div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5 relative overflow-hidden">
+                        <div class="absolute -right-4 -top-4 w-20 h-20 rounded-full bg-indigo-500/10"></div>
+                        <div class="text-xs font-semibold text-indigo-400 uppercase tracking-wider">유지보수 비용 절감</div>
+                        <div class="text-3xl sm:text-4xl font-extrabold text-white my-2">-40<span class="text-xl text-indigo-400">%</span></div>
+                        <p class="text-xs text-slate-300 leading-relaxed">MVVM 패턴을 통한 UI와 비즈니스 로직의 완전한 분리로 회귀 오류 최소화</p>
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+                            <div class="bg-gradient-to-r from-indigo-400 to-purple-500 h-full w-[78%]"></div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5 relative overflow-hidden">
+                        <div class="absolute -right-4 -top-4 w-20 h-20 rounded-full bg-emerald-500/10"></div>
+                        <div class="text-xs font-semibold text-emerald-400 uppercase tracking-wider">고해상도 스케일링 대응</div>
+                        <div class="text-3xl sm:text-4xl font-extrabold text-white my-2">4K / 8K</div>
+                        <p class="text-xs text-slate-300 leading-relaxed">해상도 독립적(DIP) 벡터 엔진으로 멀티 모니터 및 고배율 환경 완벽 지원</p>
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+                            <div class="bg-gradient-to-r from-emerald-400 to-teal-500 h-full w-[100%]"></div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5 relative overflow-hidden">
+                        <div class="absolute -right-4 -top-4 w-20 h-20 rounded-full bg-amber-500/10"></div>
+                        <div class="text-xs font-semibold text-amber-400 uppercase tracking-wider">3D & 데이터 시각화 확장</div>
+                        <div class="text-3xl sm:text-4xl font-extrabold text-white my-2">Native 3D</div>
+                        <p class="text-xs text-slate-300 leading-relaxed">별도 상용 게임 엔진 없이 C# 환경 내에서 설비 디지털 트윈 및 실시간 차트 구현</p>
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+                            <div class="bg-gradient-to-r from-amber-400 to-orange-500 h-full w-[95%]"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 레거시 WinForms의 3대 한계 vs WPF 해결책 -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+                    <div class="glass-card rounded-2xl p-6 border-rose-500/25 bg-rose-950/10">
+                        <div class="flex items-center gap-2.5 mb-4">
+                            <span class="w-7 h-7 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center font-bold text-sm">!</span>
+                            <h3 class="text-lg font-bold text-rose-300">현행 WinForms(2002년 아키텍처)의 구조적 한계</h3>
+                        </div>
+                        <ul class="space-y-3 text-sm text-slate-300">
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-rose-400 font-bold mt-0.5">✕</span>
+                                <div><strong class="text-white">CPU 기반 GDI+ 병목:</strong> 대량의 실시간 센서 데이터나 차트 갱신 시 화면 깜빡임(Flickering) 및 UI 프리징 발생</div>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-rose-400 font-bold mt-0.5">✕</span>
+                                <div><strong class="text-white">스파게티 코드 비하인드:</strong> <code class="text-xs bg-slate-800 px-1.5 py-0.5 rounded">.Designer.cs</code>와 이벤트 핸들러에 비즈니스 로직이 혼재되어 기능 확장 시 리스크 급증</div>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-rose-400 font-bold mt-0.5">✕</span>
+                                <div><strong class="text-white">최신 UX 및 3D 표현 불가:</strong> 4K 모니터에서 폰트/아이콘 흐려짐(Blurry) 현상 및 현대적 대시보드·3D 설비 뷰어 구현 한계</div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-6 border-cyan-500/30 bg-cyan-950/10">
+                        <div class="flex items-center gap-2.5 mb-4">
+                            <span class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold text-sm">✓</span>
+                            <h3 class="text-lg font-bold text-cyan-300">WPF 현대화를 통한 고객사 핵심 가치</h3>
+                        </div>
+                        <ul class="space-y-3 text-sm text-slate-300">
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-cyan-400 font-bold mt-0.5">●</span>
+                                <div><strong class="text-white">차세대 엔터프라이즈 브랜드 가치:</strong> 다크/라이트 테마, 부드러운 애니메이션, 직관적 정보 계층으로 제품 경쟁력 격상</div>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-cyan-400 font-bold mt-0.5">●</span>
+                                <div><strong class="text-white">기존 .NET 핵심 자산 100% 재사용:</strong> 검증된 C# 통신·알고리즘·DB 라이브러리를 그대로 유지하면서 UI 레이어만 단계적 교체</div>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-cyan-400 font-bold mt-0.5">●</span>
+                                <div><strong class="text-white">.NET 8 / .NET 9 장기 지원(LTS):</strong> 최신 .NET 런타임 위에서 압도적인 성능 향상과 장기 기술 로드맵 보장</div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLIDE 03: 렌더링 엔진 혁신 (GDI+ vs DirectX) + 인터랙티브 부하 시뮬레이터
+        ====================================================================== -->
+        <section id="slide-3" class="slide-section p-6 sm:p-10 flex flex-col justify-center">
+            <div class="max-w-6xl mx-auto w-full space-y-6">
+                <div class="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-mono text-cyan-400 font-bold tracking-wider">03 / RENDERING ENGINE ARCHITECTURE</span>
+                        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">렌더링 파이프라인 혁신: <span class="text-gradient-cyan">GDI+ vs DirectX</span></h2>
+                    </div>
+                    <div class="mt-3 md:mt-0 flex items-center gap-2">
+                        <button id="btn-sim-stress" onclick="toggleRenderSimulation()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-cyan-500/20 flex items-center gap-2 transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            <span id="sim-btn-label">대용량 실시간 UI 스트레스 테스트 실행</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 아키텍처 파이프라인 비교 다이어그램 -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- WinForms GDI+ -->
+                    <div class="glass-card rounded-2xl p-6 border-slate-700">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <span class="px-2.5 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-700 text-slate-300">LEGACY PIPELINE</span>
+                                <h3 class="text-xl font-bold text-slate-200 mt-1">WinForms (GDI / GDI+)</h3>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xs text-slate-400">연산 주체</div>
+                                <div class="text-sm font-bold text-rose-400">100% CPU 소프트웨어 연산</div>
+                            </div>
+                        </div>
+
+                        <!-- 흐름도 -->
+                        <div class="space-y-2.5 my-4">
+                            <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-300">1. WinForms 컨트롤 (HWND 핸들 다수 생성)</span>
+                                <span class="text-[11px] font-mono text-slate-400">메모리 오버헤드</span>
+                            </div>
+                            <div class="text-center text-slate-500 text-xs">▼ WM_PAINT 메시지 루프 (즉시 모드)</div>
+                            <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-300">2. GDI+ 래스터라이저 (픽셀 단위 CPU 드로잉)</span>
+                                <span class="text-[11px] font-mono text-rose-400">병목 구간</span>
+                            </div>
+                            <div class="text-center text-slate-500 text-xs">▼ 화면 전체 재그리기 (Invalidate)</div>
+                            <div class="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30 flex items-center justify-between">
+                                <span class="text-xs font-semibold text-rose-200">3. 디스플레이 출력 (지연 및 깜빡임 발생)</span>
+                                <span id="wf-fps-badge" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono text-xs font-bold">24 FPS / CPU 88%</span>
+                            </div>
+                        </div>
+
+                        <!-- 시뮬레이션 시각화 바 -->
+                        <div class="mt-4 pt-4 border-t border-slate-800">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-400">CPU 점유율 부하</span>
+                                <span id="wf-cpu-text" class="font-mono text-rose-400 font-bold">45% (대기)</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden p-0.5">
+                                <div id="wf-cpu-bar" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 45%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- WPF DirectX -->
+                    <div class="glass-card rounded-2xl p-6 border-cyan-500/40 bg-gradient-to-b from-cyan-950/20 to-navy-800/60">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <span class="px-2.5 py-0.5 rounded text-[11px] font-mono font-bold bg-cyan-500/20 text-cyan-300">MODERN HARDWARE PIPELINE</span>
+                                <h3 class="text-xl font-bold text-white mt-1">WPF (DirectX 벡터 엔진)</h3>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xs text-slate-400">연산 주체</div>
+                                <div class="text-sm font-bold text-cyan-400">GPU 하드웨어 가속 (MILCore)</div>
+                            </div>
+                        </div>
+
+                        <!-- 흐름도 -->
+                        <div class="space-y-2.5 my-4">
+                            <div class="p-3 rounded-xl bg-indigo-950/50 border border-indigo-500/30 flex items-center justify-between">
+                                <span class="text-xs font-semibold text-indigo-200">1. WPF Visual Tree (보유 모드 · 윈도우리스 경량 구조)</span>
+                                <span class="text-[11px] font-mono text-cyan-300">변경 영역만 추적</span>
+                            </div>
+                            <div class="text-center text-cyan-400 text-xs">▼ MILCore (Media Integration Layer) 비동기 전달</div>
+                            <div class="p-3 rounded-xl bg-indigo-950/50 border border-indigo-500/30 flex items-center justify-between">
+                                <span class="text-xs font-semibold text-indigo-200">2. Direct3D / DirectX 셰이더 파이프라인</span>
+                                <span class="text-[11px] font-mono text-emerald-400">병렬 GPU 처리</span>
+                            </div>
+                            <div class="text-center text-cyan-400 text-xs">▼ 더블 버퍼링 자동 적용 (Tearing/Flicker 제로)</div>
+                            <div class="p-3 rounded-xl bg-cyan-950/40 border border-cyan-400/40 flex items-center justify-between">
+                                <span class="text-xs font-semibold text-cyan-200">3. 초고속 디스플레이 출력 (부드러운 60~144Hz)</span>
+                                <span id="wpf-fps-badge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-xs font-bold">60 FPS / CPU 12%</span>
+                            </div>
+                        </div>
+
+                        <!-- 시뮬레이션 시각화 바 -->
+                        <div class="mt-4 pt-4 border-t border-slate-800">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-400">CPU 점유율 부하 (비즈니스 로직 여유 자원 확보)</span>
+                                <span id="wpf-cpu-text" class="font-mono text-emerald-400 font-bold">8% (대기)</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden p-0.5">
+                                <div id="wpf-cpu-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 8%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 하단 핵심 요약 배너 -->
+                <div class="glass-card rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-indigo-500/30">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-indigo-500/20 flex items-center justify-center text-indigo-400 shrink-0 font-bold">TIP</div>
+                        <p class="text-xs sm:text-sm text-slate-300">
+                            <strong class="text-white">보유 모드(Retained Mode) 그래픽스:</strong> WPF는 전체 화면의 시각적 트리를 메모리에 유지하므로, 수천 개의 실시간 센서 지표와 차트가 동시에 갱신되어도 CPU는 데이터 처리에만 집중할 수 있습니다.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLIDE 04: 해상도 독립성 및 High-DPI 대응 (인터랙티브 4K 배율 비교)
+        ====================================================================== -->
+        <section id="slide-4" class="slide-section p-6 sm:p-10 flex flex-col justify-center">
+            <div class="max-w-6xl mx-auto w-full space-y-6">
+                <div class="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-mono text-cyan-400 font-bold tracking-wider">04 / RESOLUTION INDEPENDENCE & HIGH-DPI</span>
+                        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">해상도 독립성: <span class="text-gradient-cyan">4K / 멀티 모니터 완벽 대응</span></h2>
+                    </div>
+
+                    <!-- 인터랙티브 배율 전환 스위치 -->
+                    <div class="mt-3 md:mt-0 inline-flex p-1 rounded-xl bg-slate-900 border border-slate-700">
+                        <button id="dpi-btn-100" onclick="setDpiMode(100)" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 transition cursor-pointer">
+                            100% (FHD 96 DPI)
+                        </button>
+                        <button id="dpi-btn-200" onclick="setDpiMode(200)" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer">
+                            200% 확대 (4K UHD 192 DPI)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 개념 설명 카드 3개 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="glass-card rounded-xl p-4">
+                        <div class="text-cyan-400 font-mono text-xs font-bold mb-1">1 DIP = 1/96 INCH</div>
+                        <h3 class="text-base font-bold text-white mb-1">논리적 픽셀 (DIP) 체계</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">물리적 모니터 해상도가 아닌 실제 물리적 인치(1/96")를 기준으로 좌표를 계산하여 어떤 화면에서도 동일한 크기를 유지합니다.</p>
+                    </div>
+                    <div class="glass-card rounded-xl p-4">
+                        <div class="text-indigo-400 font-mono text-xs font-bold mb-1">VECTOR GEOMETRY</div>
+                        <h3 class="text-base font-bold text-white mb-1">수학적 벡터 렌더링</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">아이콘, 도형, 차트 선분이 비트맵 이미지가 아닌 벡터 경로(Path)로 그려져 400% 확대해도 계단 현상이 전혀 없습니다.</p>
+                    </div>
+                    <div class="glass-card rounded-xl p-4">
+                        <div class="text-emerald-400 font-mono text-xs font-bold mb-1">PER-MONITOR DPI V2</div>
+                        <h3 class="text-base font-bold text-white mb-1">이종 멀티 모니터 자동 보정</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">FHD 노트북(100%)에서 4K 관제 모니터(200%)로 창을 드래그하는 순간 레이아웃 깨짐 없이 즉시 선명하게 재렌더링됩니다.</p>
+                    </div>
+                </div>
+
+                <!-- 시각적 비교 시뮬레이터 박스 -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- WinForms 래스터 비교 -->
+                    <div class="glass-card rounded-2xl p-6 border-slate-700 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm font-bold text-slate-300">WinForms (물리 픽셀 / 비트맵 스케일링)</span>
+                            <span id="dpi-wf-status" class="text-xs font-mono px-2.5 py-0.5 rounded bg-slate-800 text-slate-400">100% 기본 상태</span>
+                        </div>
+                        <div class="h-44 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-center overflow-hidden relative">
+                            <div id="dpi-wf-sample" class="transition-all duration-500 flex items-center gap-4 p-4 rounded-xl bg-slate-800 border border-slate-600">
+                                <div class="w-12 h-12 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-xl">⚙</div>
+                                <div>
+                                    <div class="text-base font-bold text-white">설비 제어 패널 #04</div>
+                                    <div class="text-xs text-slate-300">압력: 142.8 PSI | 정상 가동중</div>
+                                </div>
+                            </div>
+                        </div>
+                        <p id="dpi-wf-desc" class="text-xs text-slate-400 mt-3">
+                            ※ 상단 <strong>[200% 확대 (4K UHD)]</strong> 버튼을 눌러 OS 배율 확대 시 WinForms의 비트맵 업스케일링 열화 현상을 확인하세요.
+                        </p>
+                    </div>
+
+                    <!-- WPF 벡터 비교 -->
+                    <div class="glass-card rounded-2xl p-6 border-cyan-500/40 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm font-bold text-cyan-300">WPF (DIP 논리 단위 / GPU 벡터 렌더링)</span>
+                            <span id="dpi-wpf-status" class="text-xs font-mono px-2.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">100% 벡터 선명도</span>
+                        </div>
+                        <div class="h-44 rounded-xl bg-slate-900/90 border border-cyan-500/20 flex items-center justify-center overflow-hidden relative">
+                            <div id="dpi-wpf-sample" class="transition-all duration-500 flex items-center gap-4 p-4 rounded-xl bg-gradient-to-r from-slate-800 to-indigo-950 border border-cyan-400/50 shadow-lg shadow-cyan-500/10">
+                                <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center text-white">
+                                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                </div>
+                                <div>
+                                    <div class="text-base font-bold text-white">설비 제어 패널 #04</div>
+                                    <div class="text-xs text-cyan-300">압력: 142.8 PSI | 정상 가동중</div>
+                                </div>
+                            </div>
+                        </div>
+                        <p id="dpi-wpf-desc" class="text-xs text-cyan-300/90 mt-3">
+                            ✓ 4K UHD 환경에서도 텍스트 안티앨리어싱(ClearType)과 벡터 아이콘의 외곽선이 면도날처럼 선명하게 유지됩니다.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLIDE 05: 네이티브 3D 모델링 및 디지털 트윈 시연 (Three.js 인터랙티브)
+        ====================================================================== -->
+        <section id="slide-5" class="slide-section p-6 sm:p-10 flex flex-col justify-center">
+            <div class="max-w-6xl mx-auto w-full space-y-5">
+                <div class="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-800 pb-3">
+                    <div>
+                        <span class="text-xs font-mono text-cyan-400 font-bold tracking-wider">05 / NATIVE 3D MODELING & DIGITAL TWIN</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">네이티브 3D 통합: <span class="text-gradient-cyan">Viewport3D & 디지털 트윈</span></h2>
+                    </div>
+                    <div class="flex items-center gap-2 mt-2 md:mt-0 text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>GPU ACCELERATED · <span id="fps-counter">60</span> FPS</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                    <!-- 좌측: 인터랙티브 3D 모델링 뷰포트 & 컨트롤 (7컬럼) -->
+                    <div class="lg:col-span-7 glass-card rounded-2xl p-4 flex flex-col justify-between border-cyan-500/40 relative">
+                        <!-- 상단 모델 선택 탭 -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 z-10">
+                            <div class="flex flex-wrap gap-1.5">
+                                <button onclick="switch3DModel('turbine')" id="m3d-btn-turbine" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 transition cursor-pointer">
+                                    ① 스마트 팩토리 터빈
+                                </button>
+                                <button onclick="switch3DModel('stack')" id="m3d-btn-stack" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                                    ② WPF 3D 레이어 구조
+                                </button>
+                                <button onclick="switch3DModel('matrix')" id="m3d-btn-matrix" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                                    ③ 실시간 데이터 큐브
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 3D 렌더링 캔버스 영역 -->
+                        <div class="relative w-full h-72 sm:h-80 rounded-xl bg-navy-950 border border-slate-800 overflow-hidden cursor-grab active:cursor-grabbing">
+                            <canvas id="interactive-3d-canvas"></canvas>
+                            
+                            <!-- 캔버스 내부 오버레이 정보 -->
+                            <div class="absolute top-3 left-3 pointer-events-none bg-navy-900/80 backdrop-blur px-2.5 py-1.5 rounded-lg border border-slate-700/80">
+                                <div id="m3d-title" class="text-xs font-bold text-cyan-300">스마트 팩토리 산업용 터빈 모듈</div>
+                                <div id="m3d-subtitle" class="text-[10px] text-slate-400">마우스 드래그: 회전 | 휠 스크롤: 줌 인/아웃</div>
+                            </div>
+
+                            <!-- 캔버스 우하단 컨트롤 툴바 -->
+                            <div class="absolute bottom-3 right-3 flex items-center gap-1.5 bg-navy-900/90 backdrop-blur p-1.5 rounded-xl border border-slate-700">
+                                <button onclick="toggle3DWireframe()" id="btn-3d-wire" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer" title="와이어프레임 모드">
+                                    와이어프레임
+                                </button>
+                                <button onclick="toggle3DLighting()" id="btn-3d-light" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 transition cursor-pointer" title="조명 테마 변경">
+                                    네온 조명
+                                </button>
+                                <button onclick="toggle3DAutoRotate()" id="btn-3d-rotate" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition cursor-pointer" title="자동 회전">
+                                    자동회전 ON
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 하단 텔레메트리 바 -->
+                        <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+                            <div class="bg-slate-900/80 rounded-lg p-2 border border-slate-800">
+                                <div class="text-[10px] text-slate-400">렌더링 파이프라인</div>
+                                <div class="text-xs font-mono font-bold text-cyan-400">Direct3D / Viewport3D</div>
+                            </div>
+                            <div class="bg-slate-900/80 rounded-lg p-2 border border-slate-800">
+                                <div class="text-[10px] text-slate-400">외부 엔진 의존성</div>
+                                <div class="text-xs font-mono font-bold text-emerald-400">ZERO (순수 .NET/XAML)</div>
+                            </div>
+                            <div class="bg-slate-900/80 rounded-lg p-2 border border-slate-800">
+                                <div class="text-[10px] text-slate-400">UI-3D 데이터 바인딩</div>
+                                <div class="text-xs font-mono font-bold text-indigo-400">양방향 실시간 동기화</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 우측: WPF 3D 통합 비즈니스 및 기술적 장점 (5컬럼) -->
+                    <div class="lg:col-span-5 flex flex-col justify-between space-y-4">
+                        <div class="glass-card rounded-2xl p-5 space-y-3">
+                            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-md bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-xs font-bold">3D</span>
+                                별도 게임 엔진 없는 완벽한 3D 통합
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                WinForms에서 3D 설비나 CAD 모델을 띄우려면 무거운 외부 엔진(Unity, Unreal)을 별도 프로세스로 띄우고 IPC 통신을 해야 했습니다. WPF는 <code class="text-cyan-300 bg-slate-800 px-1 rounded">Viewport3D</code>와 <strong class="text-white">Helix Toolkit</strong>을 통해 일반 버튼·그리드와 동일한 XAML 트리 안에서 3D 객체를 네이티브로 제어합니다.
+                            </p>
+                        </div>
+
+                        <div class="glass-card rounded-2xl p-5 space-y-3 flex-1">
+                            <h4 class="text-sm font-bold text-indigo-300 uppercase tracking-wider">엔터프라이즈 3D 핵심 활용 가치</h4>
+                            <ul class="space-y-3 text-xs text-slate-300">
+                                <li class="flex items-start gap-2.5">
+                                    <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono font-bold">01</span>
+                                    <div>
+                                        <strong class="text-white block">실시간 설비 디지털 트윈 (Digital Twin)</strong>
+                                        PLC/IoT 센서 데이터(회전수, 온도, 진동)를 3D 메쉬의 회전·색상 속성에 직접 데이터 바인딩하여 직관적 관제 구현
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono font-bold">02</span>
+                                    <div>
+                                        <strong class="text-white block">2D UI와 3D 공간의 심리스(Seamless) 오버레이</strong>
+                                        3D 설비 특정 부품을 클릭하면 해당 좌표 위에 2D WPF 차트 팝업과 제어 버튼이 즉시 연동
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono font-bold">03</span>
+                                    <div>
+                                        <strong class="text-white block">경량 배포 및 보안성 유지</strong>
+                                        수 GB에 달하는 외부 런타임 없이 단일 .NET 엔터프라이즈 설치 패키지로 폐쇄망 환경에도 손쉽게 배포
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLIDE 06: MVVM 아키텍처와 협업 생산성
+        ====================================================================== -->
+        <section id="slide-6" class="slide-section p-6 sm:p-10 flex flex-col justify-center">
+            <div class="max-w-6xl mx-auto w-full space-y-6">
+                <div class="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-mono text-cyan-400 font-bold tracking-wider">06 / MVVM ARCHITECTURE & WORKFLOW</span>
+                        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">MVVM 패턴: <span class="text-gradient-cyan">관심사의 분리와 협업 극대화</span></h2>
+                    </div>
+                    <p class="text-sm text-slate-400 mt-2 md:mt-0">Model - View - ViewModel 3계층 표준 아키텍처</p>
+                </div>
+
+                <!-- MVVM 인터랙티브 3계층 다이어그램 -->
+                <div class="grid grid-cols-1 lg:grid-cols-11 gap-4 items-center">
+                    <!-- VIEW -->
+                    <div class="lg:col-span-3 glass-card rounded-2xl p-5 border-t-4 border-t-cyan-400">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-mono font-bold text-cyan-400">PRESENTATION</span>
+                            <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 text-[11px] font-bold">XAML</span>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-white mb-2">View (화면 UI)</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                            순수 마크업(XAML)으로 레이아웃, 애니메이션, 스타일만 정의합니다. 코드 비하인드 로직을 배제합니다.
+                        </p>
+                        <div class="bg-slate-900/90 rounded-lg p-2.5 font-mono text-[11px] text-cyan-300 border border-slate-800">
+                            &lt;TextBox Text="{Binding UserName}"/&gt;<br>
+                            &lt;Button Command="{Binding SaveCmd}"/&gt;
+                        </div>
+                    </div>
+
+                    <!-- 연결 화살표 1 -->
+                    <div class="lg:col-span-1 flex flex-col items-center justify-center text-center py-2">
+                        <div class="text-[10px] font-mono text-cyan-400 font-bold mb-1">DataBinding</div>
+                        <div class="text-cyan-400 font-bold text-lg animate-pulse">⇄</div>
+                        <div class="text-[10px] font-mono text-indigo-400 font-bold mt-1">ICommand</div>
+                    </div>
+
+                    <!-- VIEWMODEL -->
+                    <div class="lg:col-span-3 glass-card rounded-2xl p-5 border-t-4 border-t-indigo-500 bg-indigo-950/20">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-mono font-bold text-indigo-400">STATE & LOGIC</span>
+                            <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[11px] font-bold">C# Class</span>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-white mb-2">ViewModel (상태 모델)</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                            UI 컨트롤을 전혀 참조하지 않고 화면 상태 속성(<code class="text-indigo-300">INotifyPropertyChanged</code>)과 명령을 노출합니다.
+                        </p>
+                        <div class="bg-slate-900/90 rounded-lg p-2.5 font-mono text-[11px] text-indigo-300 border border-slate-800">
+                            public string UserName { get; set; }<br>
+                            public ICommand SaveCmd { get; }
+                        </div>
+                    </div>
+
+                    <!-- 연결 화살표 2 -->
+                    <div class="lg:col-span-1 flex flex-col items-center justify-center text-center py-2">
+                        <div class="text-[10px] font-mono text-emerald-400 font-bold mb-1">Service Call</div>
+                        <div class="text-emerald-400 font-bold text-lg animate-pulse">⇄</div>
+                        <div class="text-[10px] font-mono text-slate-400 font-bold mt-1">DTO / Entity</div>
+                    </div>
+
+                    <!-- MODEL -->
+                    <div class="lg:col-span-3 glass-card rounded-2xl p-5 border-t-4 border-t-emerald-400">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-mono font-bold text-emerald-400">DOMAIN & DATA</span>
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[11px] font-bold">.NET Core</span>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-white mb-2">Model (비즈니스·DB)</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                            데이터베이스, PLC 통신, REST API, 핵심 도메인 알고리즘을 담당하며 기존 WinForms 백엔드 자산을 100% 재활용합니다.
+                        </p>
+                        <div class="bg-slate-900/90 rounded-lg p-2.5 font-mono text-[11px] text-emerald-300 border border-slate-800">
+                            await _plcService.WriteAsync(data);<br>
+                            return _repository.Commit();
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3대 실무 이점 카드 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                    <div class="glass-card rounded-xl p-4 flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold shrink-0">01</div>
+                        <div>
+                            <h4 class="text-sm font-bold text-white">UI/UX 디자이너와 개발자 병렬 작업</h4>
+                            <p class="text-xs text-slate-400 mt-1 leading-relaxed">디자이너가 Blend/Figma 기반 XAML 스타일을 다듬는 동안 개발자는 C# ViewModel 로직을 동시에 구현해 일정 단축</p>
+                        </div>
+                    </div>
+                    <div class="glass-card rounded-xl p-4 flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold shrink-0">02</div>
+                        <div>
+                            <h4 class="text-sm font-bold text-white">100% 자동화된 단위 테스트 (Unit Test)</h4>
+                            <p class="text-xs text-slate-400 mt-1 leading-relaxed">화면을 직접 띄우지 않고도 xUnit/NUnit으로 모든 버튼 클릭과 데이터 검증 시나리오를 자동화 테스트 가능</p>
+                        </div>
+                    </div>
+                    <div class="glass-card rounded-xl p-4 flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold shrink-0">03</div>
+                        <div>
+                            <h4 class="text-sm font-bold text-white">웹(Blazor/MAUI) 확장 기반 마련</h4>
+                            <p class="text-xs text-slate-400 mt-1 leading-relaxed">ViewModel과 Model이 UI 프레임워크에 종속되지 않아 향후 웹·모바일 크로스 플랫폼 확장 시 코드 재사용률 극대화</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLIDE 07: 강력한 데이터 바인딩 & ControlTemplate 스타일링 (라이브 스킨 스위처)
+        ====================================================================== -->
+        <section id="slide-7" class="slide-section p-6 sm:p-10 flex flex-col justify-center">
+            <div class="max-w-6xl mx-auto w-full space-y-6">
+                <div class="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-mono text-cyan-400 font-bold tracking-wider">07 / CONTROL TEMPLATE & DYNAMIC STYLING</span>
+                        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">코드 수정 없는 <span class="text-gradient-cyan">무한한 UI 커스터마이징</span></h2>
+                    </div>
+                    <p class="text-sm text-slate-400 mt-2 md:mt-0">Lookless Control(외형과 동작의 완전 분리) 아키텍처</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <!-- 좌측 설명 (5컬럼) -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <div class="glass-card rounded-2xl p-5">
+                            <h3 class="text-lg font-bold text-white mb-2">WinForms의 커스텀 컨트롤 한계</h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                WinForms에서 버튼 모양을 둥글게 바꾸거나 진행률 바에 그라데이션을 넣으려면 <code class="text-rose-300 bg-slate-800 px-1 rounded">OnPaint(Graphics g)</code>를 오버라이드하여 수백 줄의 GDI+ 좌표 드로잉 코드를 직접 작성해야 했습니다.
+                            </p>
+                        </div>
+
+                        <div class="glass-card rounded-2xl p-5 border-cyan-500/30">
+                            <h3 class="text-lg font-bold text-cyan-300 mb-2">WPF ControlTemplate & ResourceDictionary</h3>
+                            <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                                WPF의 모든 컨트롤은 동작(Logic)과 외형(Visual Template)이 분리되어 있습니다. XAML 스타일 리소스 파일만 교체하면 C# 비즈니스 코드는 단 한 줄도 건드리지 않고 제품 전체의 테마를 즉시 변경할 수 있습니다.
+                            </p>
+                            <div class="flex flex-wrap gap-2 text-[11px] font-mono">
+                                <span class="px-2.5 py-1 rounded bg-cyan-500/15 text-cyan-300">DataTemplate</span>
+                                <span class="px-2.5 py-1 rounded bg-indigo-500/15 text-indigo-300">Trigger & Storyboard</span>
+                                <span class="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300">DynamicResource</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 우측: 인터랙티브 XAML 스킨 실시간 스위처 데모 (7컬럼) -->
+                    <div class="lg:col-span-7 glass-card rounded-2xl p-6 border-indigo-500/40">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
+                            <div>
+                                <span class="text-xs font-mono text-indigo-400 font-bold">INTERACTIVE XAML SKIN DEMO</span>
+                                <h4 class="text-sm font-bold text-white">동일 C# ViewModel · 실시간 XAML 테마 교체 체험</h4>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <button onclick="applyXamlTheme('dark')" id="theme-btn-dark" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 transition cursor-pointer">
+                                    엔터프라이즈 다크
+                                </button>
+                                <button onclick="applyXamlTheme('light')" id="theme-btn-light" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                                    클린 화이트
+                                </button>
+                                <button onclick="applyXamlTheme('industrial')" id="theme-btn-industrial" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                                    인더스트리얼 앰버
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 테마가 적용되는 가상 WPF 앱 위젯 패널 -->
+                        <div id="xaml-preview-box" class="mt-5 p-6 rounded-2xl transition-all duration-500 bg-slate-900 border border-cyan-500/40 text-slate-100 shadow-xl">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <div id="xp-subtitle" class="text-[11px] font-mono uppercase tracking-wider text-cyan-400">RESOURCE DICTIONARY: DARK_TECH.XAML</div>
+                                    <div id="xp-title" class="text-lg font-extrabold">스마트 생산 라인 #A-01 모니터링</div>
+                                </div>
+                                <span id="xp-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                                    정상 가동 (98.4%)
+                                </span>
+                            </div>
+
+                            <!-- 데이터 바인딩 게이지 바 -->
+                            <div class="space-y-3 my-4">
+                                <div>
+                                    <div class="flex justify-between text-xs font-semibold mb-1">
+                                        <span>메인 스핀들 부하율 (DataBinding: SpindleLoad)</span>
+                                        <span id="xp-val-1" class="font-mono text-cyan-400">76%</span>
+                                    </div>
+                                    <div id="xp-track-1" class="w-full h-3 rounded-full bg-slate-800 overflow-hidden p-0.5">
+                                        <div id="xp-bar-1" class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all duration-500" style="width: 76%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs font-semibold mb-1">
+                                        <span>냉각수 순환 효율 (DataBinding: CoolingEfficiency)</span>
+                                        <span id="xp-val-2" class="font-mono text-emerald-400">92%</span>
+                                    </div>
+                                    <div id="xp-track-2" class="w-full h-3 rounded-full bg-slate-800 overflow-hidden p-0.5">
+                                        <div id="xp-bar-2" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-500" style="width: 92%"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 컨트롤 버튼 그룹 -->
+                            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-700/60">
+                                <span class="text-xs opacity-75">C# 백엔드 로직 변경: <strong>0 Lines</strong></span>
+                                <div class="flex gap-2">
+                                    <button id="xp-action-sec" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-600 transition">
+                                        로그 내보내기
+                                    </button>
+                                    <button id="xp-action-pri" class="px-4 py-2 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 shadow-md transition">
+                                        긴급 제어 실행
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLIDE 08: WinForms vs WPF 핵심 역량 비교 매트릭스
+        ====================================================================== -->
+        <section id="slide-8" class="slide-section p-6 sm:p-10 flex flex-col justify-center">
+            <div class="max-w-6xl mx-auto w-full space-y-5">
+                <div class="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-800 pb-3">
+                    <div>
+                        <span class="text-xs font-mono text-cyan-400 font-bold tracking-wider">08 / COMPREHENSIVE COMPARISON MATRIX</span>
+                        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">WinForms vs WPF <span class="text-gradient-cyan">7대 핵심 역량 비교</span></h2>
+                    </div>
+                    <p class="text-sm text-slate-400 mt-2 md:mt-0">엔터프라이즈 B2B 기술 평가 기준 스코어카드</p>
+                </div>
+
+                <!-- 비교 테이블 카드 -->
+                <div class="glass-card rounded-2xl overflow-hidden border-slate-700/80">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-900/90 border-b border-slate-800 text-xs font-mono uppercase">
+                                    <th class="py-3.5 px-5 text-slate-400">평가 항목</th>
+                                    <th class="py-3.5 px-5 text-slate-400">WinForms (레거시)</th>
+                                    <th class="py-3.5 px-5 text-cyan-400">WPF (차세대 표준)</th>
+                                    <th class="py-3.5 px-5 text-indigo-300 hidden sm:table-cell">기술 우위 지수</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70 text-xs sm:text-sm">
+                                <tr class="hover:bg-slate-800/30 transition">
+                                    <td class="py-3 px-5 font-bold text-white">1. 렌더링 엔진</td>
+                                    <td class="py-3 px-5 text-slate-400">GDI/GDI+ (CPU 기반 래스터)</td>
+                                    <td class="py-3 px-5 text-cyan-300 font-semibold">DirectX (GPU 하드웨어 가속 벡터)</td>
+                                    <td class="py-3 px-5 hidden sm:table-cell">
+                                        <div class="flex items-center gap-2"><div class="w-24 h-2 bg-slate-800 rounded-full"><div class="w-[96%] h-full bg-cyan-400 rounded-full"></div></div><span class="font-mono text-xs text-cyan-400">9.6</span></div>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-slate-800/30 transition">
+                                    <td class="py-3 px-5 font-bold text-white">2. 고해상도 / High-DPI</td>
+                                    <td class="py-3 px-5 text-slate-400">물리 픽셀 종속 (4K에서 흐려짐/깨짐)</td>
+                                    <td class="py-3 px-5 text-cyan-300 font-semibold">1/96" DIP 논리 단위 (4K/8K 완벽 선명)</td>
+                                    <td class="py-3 px-5 hidden sm:table-cell">
+                                        <div class="flex items-center gap-2"><div class="w-24 h-2 bg-slate-800 rounded-full"><div class="w-[98%] h-full bg-cyan-400 rounded-full"></div></div><span class="font-mono text-xs text-cyan-400">9.8</span></div>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-slate-800/30 transition">
+                                    <td class="py-3 px-5 font-bold text-white">3. 3D 그래픽스 & 미디어</td>
+                                    <td class="py-3 px-5 text-slate-400">미지원 (외부 ActiveX/엔진 강제 연동)</td>
+                                    <td class="py-3 px-5 text-cyan-300 font-semibold">Viewport3D 네이티브 통합 & 동영상·셰이더</td>
+                                    <td class="py-3 px-5 hidden sm:table-cell">
+                                        <div class="flex items-center gap-2"><div class="w-24 h-2 bg-slate-800 rounded-full"><div class="w-[94%] h-full bg-cyan-400 rounded-full"></div></div><span class="font-mono text-xs text-cyan-400">9.4</span></div>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-slate-800/30 transition">
+                                    <td class="py-3 px-5 font-bold text-white">4. UI 커스터마이징</td>
+                                    <td class="py-3 px-5 text-slate-400">제한적 (OnPaint 수동 드로잉 필요)</td>
+                                    <td class="py-3 px-5 text-cyan-300 font-semibold">ControlTemplate으로 무한한 디자인 구현</td>
+                                    <td class="py-3 px-5 hidden sm:table-cell">
+                                        <div class="flex items-center gap-2"><div class="w-24 h-2 bg-slate-800 rounded-full"><div class="w-[97%] h-full bg-cyan-400 rounded-full"></div></div><span class="font-mono text-xs text-cyan-400">9.7</span></div>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-slate-800/30 transition">
+                                    <td class="py-3 px-5 font-bold text-white">5. 아키텍처 패턴</td>
+                                    <td class="py-3 px-5 text-slate-400">이벤트 기반 코드 비하인드 결합</td>
+                                    <td class="py-3 px-5 text-cyan-300 font-semibold">MVVM 표준 패턴 (UI-로직 완벽 분리)</td>
+                                    <td class="py-3 px-5 hidden sm:table-cell">
+                                        <div class="flex items-center gap-2"><div class="w-24 h-2 bg-slate-800 rounded-full"><div class="w-[95%] h-full bg-cyan-400 rounded-full"></div></div><span class="font-mono text-xs text-cyan-400">9.5</span></div>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-slate-800/30 transition">
+                                    <td class="py-3 px-5 font-bold text-white">6. 데이터 바인딩</td>
+                                    <td class="py-3 px-5 text-slate-400">단순 속성/테이블 바인딩 위주</td>
+                                    <td class="py-3 px-5 text-cyan-300 font-semibold">강력한 양방향 바인딩, Converter, Validation</td>
+                                    <td class="py-3 px-5 hidden sm:table-cell">
+                                        <div class="flex items-center gap-2"><div class="w-24 h-2 bg-slate-800 rounded-full"><div class="w-[96%] h-full bg-cyan-400 rounded-full"></div></div><span class="font-mono text-xs text-cyan-400">9.6</span></div>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-slate-800/30 transition">
+                                    <td class="py-3 px-5 font-bold text-white">7. 장기 유지보수성</td>
+                                    <td class="py-3 px-5 text-slate-400">신규 인력 수급 난항 및 기술 부채 누적</td>
+                                    <td class="py-3 px-5 text-cyan-300 font-semibold">.NET 8/9 LTS 기반 현대적 개발 생태계</td>
+                                    <td class="py-3 px-5 hidden sm:table-cell">
+                                        <div class="flex items-center gap-2"><div class="w-24 h-2 bg-slate-800 rounded-full"><div class="w-[95%] h-full bg-cyan-400 rounded-full"></div></div><span class="font-mono text-xs text-cyan-400">9.5</span></div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLIDE 09: 산업별 고객사 도입 활용 사례 (4대 핵심 도메인)
+        ====================================================================== -->
+        <section id="slide-9" class="slide-section p-6 sm:p-10 flex flex-col justify-center">
+            <div class="max-w-6xl mx-auto w-full space-y-6">
+                <div class="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-mono text-cyan-400 font-bold tracking-wider">09 / INDUSTRY USE CASES</span>
+                        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">산업별 고객사 <span class="text-gradient-cyan">WPF 전환 핵심 활용 사례</span></h2>
+                    </div>
+                    <p class="text-sm text-slate-400 mt-2 md:mt-0">미션 크리티컬 B2B 엔터프라이즈 표준 채택 분야</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- 사례 1: 스마트 팩토리 -->
+                    <div class="glass-card rounded-2xl p-6 border-l-4 border-l-cyan-400 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-2.5 py-1 rounded-md bg-cyan-500/15 text-cyan-300 text-xs font-bold">SMART FACTORY · SCADA · MES</span>
+                                <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">스마트 팩토리 & 3D 설비 디지털 트윈</h3>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                                반도체·배터리·자동차 공장의 수만 개 PLC 센서 태그를 실시간 수집하여 3D 공정 라인 모델과 연동합니다. 이상 징후 발생 시 3D 설비 부위를 즉시 하이라이트하고 원격 제어를 수행합니다.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+                            <span class="text-slate-400">핵심 도입 효과</span>
+                            <span class="font-bold text-cyan-300">장애 인지 시간 65% 단축 · 24/7 무중단 관제</span>
+                        </div>
+                    </div>
+
+                    <!-- 사례 2: 금융 / 트레이딩 -->
+                    <div class="glass-card rounded-2xl p-6 border-l-4 border-l-indigo-400 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-2.5 py-1 rounded-md bg-indigo-500/15 text-indigo-300 text-xs font-bold">FINANCE · HTS · TRADING DESK</span>
+                                <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">금융 트레이딩 시스템 & 4K 멀티월</h3>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                                밀리초(ms) 단위로 쏟아지는 호가 창, 체결 내역, 대용량 캔들스틱 차트를 GPU 가속으로 지연 없이 렌더링합니다. 4~8대의 4K 멀티 모니터 환경에서도 완벽한 도킹 레이아웃을 제공합니다.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+                            <span class="text-slate-400">핵심 도입 효과</span>
+                            <span class="font-bold text-indigo-300">초당 10,000+ 틱(Tick) 무지연 렌더링</span>
+                        </div>
+                    </div>
+
+                    <!-- 사례 3: 의료 / 바이오 -->
+                    <div class="glass-card rounded-2xl p-6 border-l-4 border-l-emerald-400 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 text-xs font-bold">MEDICAL · BIO IMAGING · PACS</span>
+                                <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">의료·바이오 3D 정밀 영상 진단 솔루션</h3>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                                CT/MRI/치과용 3D 스캔 데이터를 고해상도 볼륨 및 메쉬로 시각화하고, 정밀 측정 도구와 터치 제스처를 결합하여 의료진의 판독 정확도와 워크플로우 효율을 극대화합니다.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+                            <span class="text-slate-400">핵심 도입 효과</span>
+                            <span class="font-bold text-emerald-300">고정밀 16-bit 그레이스케일 및 3D 단면 분석</span>
+                        </div>
+                    </div>
+
+                    <!-- 사례 4: CAD / BIM -->
+                    <div class="glass-card rounded-2xl p-6 border-l-4 border-l-amber-400 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 text-xs font-bold">ENGINEERING · CAD / BIM VIEWER</span>
+                                <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">엔터프라이즈 CAD / BIM 설계 검토 뷰어</h3>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                                플랜트·건축·기계 설계 도면(STEP, IGES, OBJ, STL)을 웹 브라우저 업로드 없이 보안이 유지되는 사내 데스크톱 환경에서 고속 로드하고 BOM(자재명세서) 트리와 양방향 연동합니다.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+                            <span class="text-slate-400">핵심 도입 효과</span>
+                            <span class="font-bold text-amber-300">사내 보안 준수 · 대용량 어셈블리 즉각 탐색</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLIDE 10: 단계별 마이그레이션 로드맵 및 제안 마무리
+        ====================================================================== -->
+        <section id="slide-10" class="slide-section p-6 sm:p-10 flex flex-col justify-center">
+            <div class="max-w-6xl mx-auto w-full space-y-6">
+                <div class="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-mono text-cyan-400 font-bold tracking-wider">10 / PHASED MIGRATION ROADMAP</span>
+                        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">리스크 제로 <span class="text-gradient-cyan">4단계 점진적 전환 로드맵</span></h2>
+                    </div>
+                    <p class="text-sm text-slate-400 mt-2 md:mt-0">기존 시스템 운영 중단 없는 하이브리드 마이그레이션 전략</p>
+                </div>
+
+                <!-- 4단계 타임라인 카드 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative">
+                    <!-- Phase 1 -->
+                    <div class="glass-card rounded-2xl p-5 border-t-4 border-t-cyan-400 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-mono font-bold text-cyan-400">PHASE 01 · 2~3주</span>
+                                <span class="w-6 h-6 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-bold flex items-center justify-center">1</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-2">현행 시스템 진단 & PoC</h3>
+                            <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed">
+                                <li>• 기존 WinForms 코드 및 백엔드 의존성 분석</li>
+                                <li>• .NET 8/9 타겟 프레임워크 호환성 검증</li>
+                                <li>• 핵심 화면 1~2종 WPF 프로토타입(PoC) 시연</li>
+                            </ul>
+                        </div>
+                        <div class="mt-4 pt-2 border-t border-slate-800 text-[11px] font-mono text-cyan-300">
+                            산출물: 아키텍처 진단서 & PoC 앱
+                        </div>
+                    </div>
+
+                    <!-- Phase 2 -->
+                    <div class="glass-card rounded-2xl p-5 border-t-4 border-t-indigo-400 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-mono font-bold text-indigo-400">PHASE 02 · 3~4주</span>
+                                <span class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold flex items-center justify-center">2</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-2">MVVM 코어 & 디자인 시스템</h3>
+                            <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed">
+                                <li>• 표준 MVVM 프레임워크(CommunityToolkit) 구축</li>
+                                <li>• 기업 전용 XAML 디자인 시스템(컬러·폰트·컨트롤) 제작</li>
+                                <li>• 기존 C# 통신·DB 라이브러리 분리 및 연동</li>
+                            </ul>
+                        </div>
+                        <div class="mt-4 pt-2 border-t border-slate-800 text-[11px] font-mono text-indigo-300">
+                            산출물: WPF UI 키트 & 코어 쉘
+                        </div>
+                    </div>
+
+                    <!-- Phase 3 -->
+                    <div class="glass-card rounded-2xl p-5 border-t-4 border-t-purple-400 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-mono font-bold text-purple-400">PHASE 03 · 4~8주</span>
+                                <span class="w-6 h-6 rounded-full bg-purple-500/20 text-purple-300 text-xs font-bold flex items-center justify-center">3</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-2">하이브리드 점진적 화면 전환</h3>
+                            <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed">
+                                <li>• <code class="text-purple-300">ElementHost</code> / <code class="text-purple-300">WindowsFormsHost</code>로 상호 운용</li>
+                                <li>• 대시보드·메인 관제 등 고가치 화면 우선 전환</li>
+                                <li>• 현업 사용자 피드백 반영 및 무중단 병행 운영</li>
+                            </ul>
+                        </div>
+                        <div class="mt-4 pt-2 border-t border-slate-800 text-[11px] font-mono text-purple-300">
+                            산출물: 하이브리드 운영 빌드
+                        </div>
+                    </div>
+
+                    <!-- Phase 4 -->
+                    <div class="glass-card rounded-2xl p-5 border-t-4 border-t-emerald-400 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-mono font-bold text-emerald-400">PHASE 04 · 3~4주</span>
+                                <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold flex items-center justify-center">4</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-2">3D 시각화 고도화 & 이관 완료</h3>
+                            <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed">
+                                <li>• Viewport3D 설비 디지털 트윈 및 실시간 차트 탑재</li>
+                                <li>• 4K 멀티 모니터 성능 튜닝 및 메모리 프로파일링</li>
+                                <li>• 레거시 모듈 완전 제거 및 기술 내재화 교육</li>
+                            </ul>
+                        </div>
+                        <div class="mt-4 pt-2 border-t border-slate-800 text-[11px] font-mono text-emerald-300">
+                            산출물: 차세대 WPF 최종 릴리즈
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 하단 CTA 및 제안 마무리 배너 -->
+                <div class="glass-card rounded-2xl p-6 bg-gradient-to-r from-cyan-950/50 via-indigo-950/50 to-navy-900 border-cyan-500/40 flex flex-col lg:flex-row items-center justify-between gap-6">
+                    <div class="space-y-1.5 text-center lg:text-left">
+                        <div class="text-xs font-mono text-cyan-400 font-bold">READY FOR NEXT-GEN ENTERPRISE UX</div>
+                        <h3 class="text-xl sm:text-2xl font-extrabold text-white">귀사의 핵심 소프트웨어, 이제 WPF로 한 단계 도약할 때입니다.</h3>
+                        <p class="text-xs sm:text-sm text-slate-300">
+                            기존 WinForms 소스코드를 안전하게 보호하면서, 압도적인 시각적 완성도와 3D 확장성을 갖춘 맞춤형 PoC를 지금 바로 경험해 보세요.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap justify-center gap-3 shrink-0">
+                        <button onclick="goToSlide(1)" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600 transition cursor-pointer">
+                            처음으로 돌아가기
+                        </button>
+                        <button onclick="showPoCToast()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-cyan-500/25 transition transform hover:-translate-y-0.5 cursor-pointer">
+                            맞춤형 WPF 전환 PoC 상담 요청
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 하단 프레젠테이션 컨트롤 바 -->
+    <footer class="h-16 px-4 sm:px-8 border-t border-slate-800/80 bg-navy-900/90 backdrop-blur-md flex items-center justify-between z-30 shrink-0">
+        <!-- 좌측: 키보드 단축키 안내 -->
+        <div class="hidden sm:flex items-center gap-2 text-xs text-slate-400">
+            <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-300">←</span>
+            <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-300">→</span>
+            <span>또는</span>
+            <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-300">Space</span>
+            <span>키로 슬라이드 이동</span>
+        </div>
+
+        <!-- 중앙: 이전 / 프로그레스 바 / 다음 -->
+        <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-center">
+            <button id="btn-prev" onclick="prevSlide()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                <span>이전</span>
+            </button>
+
+            <div class="flex items-center gap-3">
+                <span id="slide-counter" class="font-mono text-sm font-bold text-cyan-400 min-w-[64px] text-center">01 / 10</span>
+                <div class="w-28 sm:w-48 h-2 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all duration-300" style="width: 10%"></div>
+                </div>
+            </div>
+
+            <button id="btn-next" onclick="nextSlide()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-cyan-500/20 transition cursor-pointer">
+                <span>다음</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </button>
+        </div>
+
+        <!-- 우측: 빠른 슬라이드 도트 인디케이터 -->
+        <div class="hidden lg:flex items-center gap-1.5" id="slide-dots">
+            <!-- JS로 10개 도트 생성 -->
+        </div>
+    </footer>
+
+    <!-- 전체 슬라이드 목차(Overview Grid) 모달 -->
+    <div id="overview-modal" class="fixed inset-0 z-50 bg-navy-950/90 backdrop-blur-lg hidden flex-col p-6 sm:p-10 overflow-y-auto">
+        <div class="max-w-6xl mx-auto w-full">
+            <div class="flex items-center justify-between pb-6 border-b border-slate-800">
+                <div>
+                    <span class="text-xs font-mono text-cyan-400 font-bold">PRESENTATION OVERVIEW</span>
+                    <h3 class="text-2xl font-extrabold text-white">전체 슬라이드 목차 (10 Slides)</h3>
+                </div>
+                <button onclick="toggleOverviewModal(false)" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div id="overview-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mt-6">
+                <!-- JS로 10개 슬라이드 카드 생성 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 맞춤형 메시지 토스트 박스 (alert() 대체) -->
+    <div id="custom-toast" class="fixed bottom-20 right-6 z-50 max-w-sm glass-card rounded-2xl p-4 border-cyan-400/50 shadow-2xl transform translate-y-10 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0 font-bold">✓</div>
+            <div>
+                <h4 class="text-sm font-bold text-white">WPF 전환 PoC 제안 안내</h4>
+                <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                    고객사의 현행 WinForms 솔루션 분석 및 맞춤형 WPF 프로토타입(PoC) 시연 일정 협의를 위해 기술 컨설팅 팀이 준비되어 있습니다.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         JAVASCRIPT: 프레젠테이션 네비게이션 + 인터랙티브 위젯 + Three.js 3D 엔진
+    ========================================================================== -->
+    <script>
+        // ---------------------------------------------------------------------
+        // 1. 슬라이드 메타데이터 및 네비게이션 상태 관리
+        // ---------------------------------------------------------------------
+        const slidesMeta = [
+            { num: 1, tag: "01. 전략적 비전 및 개요", title: "차세대 엔터프라이즈 UI 혁신", desc: "WinForms에서 WPF로의 전환 전략 표지 & 3D 코어" },
+            { num: 2, tag: "02. 경영진 요약 (ROI)", title: "왜 지금 WPF 전환이 필수적인가?", desc: "생산성 +42%, 유지보수 -40% 핵심 비즈니스 임팩트" },
+            { num: 3, tag: "03. 렌더링 엔진 혁신", title: "GDI+ vs DirectX 아키텍처", desc: "GPU 하드웨어 가속 및 실시간 부하 시뮬레이터" },
+            { num: 4, tag: "04. 해상도 독립성", title: "4K / High-DPI 완벽 대응", desc: "1/96\" DIP 논리 단위 및 200% 배율 선명도 비교" },
+            { num: 5, tag: "05. 네이티브 3D 통합", title: "Viewport3D & 디지털 트윈", desc: "Three.js 기반 인터랙티브 3D 설비·레이어 시연" },
+            { num: 6, tag: "06. MVVM 아키텍처", title: "관심사의 분리와 협업 생산성", desc: "View-ViewModel-Model 3계층 구조 및 자동화 테스트" },
+            { num: 7, tag: "07. XAML 스타일링", title: "ControlTemplate & 스킨 교체", desc: "코드 수정 없는 실시간 XAML 테마 스위처 데모" },
+            { num: 8, tag: "08. 종합 역량 비교", title: "WinForms vs WPF 7대 비교표", desc: "엔터프라이즈 기술 평가 기준 스코어카드" },
+            { num: 9, tag: "09. 산업별 도입 사례", title: "4대 핵심 도메인 적용 사례", desc: "스마트 팩토리, 금융, 의료, CAD/BIM 활용 사례" },
+            { num: 10, tag: "10. 전환 로드맵", title: "4단계 점진적 마이그레이션", desc: "ElementHost 하이브리드 연동 및 단계별 추진 전략" }
+        ];
+
+        let currentSlide = 1;
+        const totalSlides = slidesMeta.length;
+
+        function initPresentationUI() {
+            const dotsContainer = document.getElementById('slide-dots');
+            const overviewGrid = document.getElementById('overview-grid');
+
+            slidesMeta.forEach(s => {
+                // 하단 도트 버튼
+                const dot = document.createElement('button');
+                dot.id = `dot-${s.num}`;
+                dot.onclick = () => goToSlide(s.num);
+                dot.title = `${s.num}. ${s.title}`;
+                dot.className = `h-2 rounded-full transition-all cursor-pointer ${s.num === 1 ? 'w-6 bg-cyan-400' : 'w-2 bg-slate-700 hover:bg-slate-500'}`;
+                dotsContainer.appendChild(dot);
+
+                // 전체 목차 모달 카드
+                const card = document.createElement('div');
+                card.onclick = () => {
+                    goToSlide(s.num);
+                    toggleOverviewModal(false);
+                };
+                card.className = `glass-card rounded-xl p-4 cursor-pointer hover:border-cyan-400 transition flex flex-col justify-between h-36`;
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-mono font-bold text-cyan-400">SLIDE ${String(s.num).padStart(2, '0')}</span>
+                            ${s.num === 5 ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">3D DEMO</span>' : ''}
+                        </div>
+                        <h4 class="text-sm font-bold text-white line-clamp-1">${s.title}</h4>
+                        <p class="text-xs text-slate-400 mt-1 line-clamp-2">${s.desc}</p>
+                    </div>
+                    <div class="text-[11px] font-semibold text-indigo-300 flex items-center gap-1">
+                        <span>슬라이드 이동</span> <span>→</span>
+                    </div>
+                `;
+                overviewGrid.appendChild(card);
+            });
+
+            updateNavigationState();
+        }
+
+        function goToSlide(num) {
+            if (num < 1 || num > totalSlides) return;
+            
+            document.querySelectorAll('.slide-section').forEach(sec => sec.classList.remove('active'));
+            const target = document.getElementById(`slide-${num}`);
+            if (target) {
+                target.classList.add('active');
+                target.scrollTop = 0;
+            }
+
+            currentSlide = num;
+            updateNavigationState();
+
+            // 슬라이드 5 진입 시 3D 캔버스 리사이즈 보정
+            if (num === 5 && interactive3D) {
+                setTimeout(() => interactive3D.resize(), 60);
+            }
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides) goToSlide(currentSlide + 1);
+        }
+
+        function prevSlide() {
+            if (currentSlide > 1) goToSlide(currentSlide - 1);
+        }
+
+        function updateNavigationState() {
+            const meta = slidesMeta[currentSlide - 1];
+            document.getElementById('header-slide-tag').textContent = meta.tag;
+            document.getElementById('slide-counter').textContent = `${String(currentSlide).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`;
+            document.getElementById('progress-bar').style.width = `${(currentSlide / totalSlides) * 100}%`;
+
+            document.getElementById('btn-prev').disabled = (currentSlide === 1);
+            document.getElementById('btn-next').disabled = (currentSlide === totalSlides);
+
+            slidesMeta.forEach(s => {
+                const dot = document.getElementById(`dot-${s.num}`);
+                if (dot) {
+                    dot.className = `h-2 rounded-full transition-all cursor-pointer ${s.num === currentSlide ? 'w-6 bg-cyan-400' : 'w-2 bg-slate-700 hover:bg-slate-500'}`;
+                }
+            });
+        }
+
+        function toggleOverviewModal(show) {
+            const modal = document.getElementById('overview-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+
+        function showPoCToast() {
+            const toast = document.getElementById('custom-toast');
+            toast.classList.remove('translate-y-10', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0');
+            }, 4200);
+        }
+
+        // 키보드 단축키 지원
+        document.addEventListener('keydown', (e) => {
+            const modalOpen = !document.getElementById('overview-modal').classList.contains('hidden');
+            if (e.key === 'Escape' && modalOpen) {
+                toggleOverviewModal(false);
+                return;
+            }
+            if (modalOpen) return;
+
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prevSlide();
+            } else if (e.key.toLowerCase() === 'g') {
+                toggleOverviewModal(true);
+            }
+        });
+
+        // ---------------------------------------------------------------------
+        // 2. 슬라이드 03: 렌더링 엔진 부하 시뮬레이터
+        // ---------------------------------------------------------------------
+        let isStressSimRunning = false;
+        function toggleRenderSimulation() {
+            isStressSimRunning = !isStressSimRunning;
+            const btnLabel = document.getElementById('sim-btn-label');
+            const wfBar = document.getElementById('wf-cpu-bar');
+            const wfText = document.getElementById('wf-cpu-text');
+            const wfBadge = document.getElementById('wf-fps-badge');
+            const wpfBar = document.getElementById('wpf-cpu-bar');
+            const wpfText = document.getElementById('wpf-cpu-text');
+            const wpfBadge = document.getElementById('wpf-fps-badge');
+
+            if (isStressSimRunning) {
+                btnLabel.textContent = "시뮬레이션 초기화 (대기 상태 복귀)";
+                wfBar.style.width = "94%";
+                wfText.textContent = "94% (CPU 포화 · UI 지연 발생)";
+                wfBadge.textContent = "14 FPS / CPU 94%";
+                wfBadge.classList.add('animate-pulse');
+
+                wpfBar.style.width = "16%";
+                wpfText.textContent = "16% (GPU 오프로드 · 여유 자원 84%)";
+                wpfBadge.textContent = "60 FPS / CPU 16%";
+            } else {
+                btnLabel.textContent = "대용량 실시간 UI 스트레스 테스트 실행";
+                wfBar.style.width = "45%";
+                wfText.textContent = "45% (대기)";
+                wfBadge.textContent = "24 FPS / CPU 88%";
+                wfBadge.classList.remove('animate-pulse');
+
+                wpfBar.style.width = "8%";
+                wpfText.textContent = "8% (대기)";
+                wpfBadge.textContent = "60 FPS / CPU 12%";
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. 슬라이드 04: High-DPI 4K 배율 비교 시뮬레이터
+        // ---------------------------------------------------------------------
+        function setDpiMode(scale) {
+            const btn100 = document.getElementById('dpi-btn-100');
+            const btn200 = document.getElementById('dpi-btn-200');
+            const wfSample = document.getElementById('dpi-wf-sample');
+            const wpfSample = document.getElementById('dpi-wpf-sample');
+            const wfStatus = document.getElementById('dpi-wf-status');
+            const wpfStatus = document.getElementById('dpi-wpf-status');
+            const wfDesc = document.getElementById('dpi-wf-desc');
+
+            if (scale === 200) {
+                btn200.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 transition cursor-pointer";
+                btn100.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer";
+
+                wfSample.style.transform = "scale(1.28)";
+                wfSample.classList.add('winforms-blur');
+                wfStatus.textContent = "200% 강제 확대 (비트맵 블러/깨짐)";
+                wfStatus.className = "text-xs font-mono px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300";
+                wfDesc.innerHTML = `<span class="text-rose-400 font-bold">⚠ 열화 발생:</span> GDI+ 비트맵 버퍼가 2배로 단순 확대되면서 텍스트 외곽선이 흐려지고 아이콘에 계단 현상이 나타납니다.`;
+
+                wpfSample.style.transform = "scale(1.28)";
+                wpfStatus.textContent = "200% 벡터 재렌더링 (100% 선명)";
+                wpfStatus.className = "text-xs font-mono px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300";
+            } else {
+                btn100.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 transition cursor-pointer";
+                btn200.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer";
+
+                wfSample.style.transform = "scale(1)";
+                wfSample.classList.remove('winforms-blur');
+                wfStatus.textContent = "100% 기본 상태";
+                wfStatus.className = "text-xs font-mono px-2.5 py-0.5 rounded bg-slate-800 text-slate-400";
+                wfDesc.innerHTML = `※ 상단 <strong>[200% 확대 (4K UHD)]</strong> 버튼을 눌러 OS 배율 확대 시 WinForms의 비트맵 업스케일링 열화 현상을 확인하세요.`;
+
+                wpfSample.style.transform = "scale(1)";
+                wpfStatus.textContent = "100% 벡터 선명도";
+                wpfStatus.className = "text-xs font-mono px-2.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300";
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. 슬라이드 07: 실시간 XAML 테마 스위처 데모
+        // ---------------------------------------------------------------------
+        function applyXamlTheme(theme) {
+            const box = document.getElementById('xaml-preview-box');
+            const sub = document.getElementById('xp-subtitle');
+            const badge = document.getElementById('xp-badge');
+            const track1 = document.getElementById('xp-track-1');
+            const track2 = document.getElementById('xp-track-2');
+            const bar1 = document.getElementById('xp-bar-1');
+            const bar2 = document.getElementById('xp-bar-2');
+            const val1 = document.getElementById('xp-val-1');
+            const val2 = document.getElementById('xp-val-2');
+            const btnSec = document.getElementById('xp-action-sec');
+            const btnPri = document.getElementById('xp-action-pri');
+
+            // 버튼 활성화 스타일 초기화
+            ['dark', 'light', 'industrial'].forEach(t => {
+                const b = document.getElementById(`theme-btn-${t}`);
+                b.className = (t === theme)
+                    ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 transition cursor-pointer"
+                    : "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer";
+            });
+
+            if (theme === 'dark') {
+                box.className = "mt-5 p-6 rounded-2xl transition-all duration-500 bg-slate-900 border border-cyan-500/40 text-slate-100 shadow-xl";
+                sub.textContent = "RESOURCE DICTIONARY: DARK_TECH.XAML";
+                sub.className = "text-[11px] font-mono uppercase tracking-wider text-cyan-400";
+                badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
+                track1.className = "w-full h-3 rounded-full bg-slate-800 overflow-hidden p-0.5";
+                track2.className = "w-full h-3 rounded-full bg-slate-800 overflow-hidden p-0.5";
+                bar1.className = "h-full rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all duration-500";
+                bar2.className = "h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-500";
+                val1.className = "font-mono text-cyan-400";
+                val2.className = "font-mono text-emerald-400";
+                btnSec.className = "px-4 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-600 transition";
+                btnPri.className = "px-4 py-2 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 shadow-md transition";
+            } else if (theme === 'light') {
+                box.className = "mt-5 p-6 rounded-2xl transition-all duration-500 bg-slate-50 border border-slate-300 text-slate-900 shadow-xl";
+                sub.textContent = "RESOURCE DICTIONARY: CLEAN_ENTERPRISE_LIGHT.XAML";
+                sub.className = "text-[11px] font-mono uppercase tracking-wider text-indigo-600";
+                badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 border border-indigo-300";
+                track1.className = "w-full h-3 rounded-full bg-slate-200 overflow-hidden p-0.5";
+                track2.className = "w-full h-3 rounded-full bg-slate-200 overflow-hidden p-0.5";
+                bar1.className = "h-full rounded-full bg-indigo-600 transition-all duration-500";
+                bar2.className = "h-full rounded-full bg-emerald-600 transition-all duration-500";
+                val1.className = "font-mono text-indigo-600 font-bold";
+                val2.className = "font-mono text-emerald-600 font-bold";
+                btnSec.className = "px-4 py-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 shadow-sm transition";
+                btnPri.className = "px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-md transition";
+            } else if (theme === 'industrial') {
+                box.className = "mt-5 p-6 rounded-2xl transition-all duration-500 bg-stone-950 border-2 border-amber-500/60 text-amber-50 shadow-xl";
+                sub.textContent = "RESOURCE DICTIONARY: SCADA_INDUSTRIAL_AMBER.XAML";
+                sub.className = "text-[11px] font-mono uppercase tracking-wider text-amber-400";
+                badge.className = "px-3 py-1 rounded-md text-xs font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50";
+                track1.className = "w-full h-3 rounded-sm bg-stone-800 overflow-hidden p-0.5";
+                track2.className = "w-full h-3 rounded-sm bg-stone-800 overflow-hidden p-0.5";
+                bar1.className = "h-full rounded-sm bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-500";
+                bar2.className = "h-full rounded-sm bg-lime-500 transition-all duration-500";
+                val1.className = "font-mono text-amber-400";
+                val2.className = "font-mono text-lime-400";
+                btnSec.className = "px-4 py-2 rounded-md text-xs font-mono font-bold bg-stone-900 text-amber-300 border border-amber-500/40 transition";
+                btnPri.className = "px-4 py-2 rounded-md text-xs font-mono font-bold bg-amber-500 text-stone-950 shadow-md transition";
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. Three.js 3D 엔진 1: 슬라이드 01 표지 배경 기하학 구조물
+        // ---------------------------------------------------------------------
+        function initHero3D() {
+            const canvas = document.getElementById('hero-3d-canvas');
+            if (!canvas || typeof THREE === 'undefined') return;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+            camera.position.set(0, 0, 14);
+
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+
+            const group = new THREE.Group();
+            group.position.set(3.2, 0, 0);
+            scene.add(group);
+
+            // 외곽 정이십면체 와이어프레임
+            const outerGeo = new THREE.IcosahedronGeometry(4.2, 1);
+            const outerMat = new THREE.MeshBasicMaterial({
+                color: 0x06B6D4,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.28
+            });
+            const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+            group.add(outerMesh);
+
+            // 내부 코어 다면체
+            const innerGeo = new THREE.OctahedronGeometry(2.3, 0);
+            const innerMat = new THREE.MeshStandardMaterial({
+                color: 0x6366F1,
+                emissive: 0x1E1B4B,
+                roughness: 0.25,
+                metalness: 0.8
+            });
+            const innerMesh = new THREE.Mesh(innerGeo, innerMat);
+            group.add(innerMesh);
+
+            // 궤도 링
+            const ringGeo = new THREE.TorusGeometry(5.3, 0.04, 16, 100);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0x818CF8, transparent: true, opacity: 0.45 });
+            const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+            ringMesh.rotation.x = Math.PI / 3;
+            group.add(ringMesh);
+
+            // 조명
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            const pointLight = new THREE.PointLight(0x22D3EE, 2, 30);
+            pointLight.position.set(6, 6, 8);
+            scene.add(pointLight);
+
+            // 마우스 드래그 인터랙션
+            let isDragging = false;
+            let prevX = 0, prevY = 0;
+            canvas.addEventListener('pointerdown', (e) => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+            window.addEventListener('pointerup', () => { isDragging = false; });
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging || currentSlide !== 1) return;
+                const dx = e.clientX - prevX;
+                const dy = e.clientY - prevY;
+                group.rotation.y += dx * 0.008;
+                group.rotation.x += dy * 0.008;
+                prevX = e.clientX;
+                prevY = e.clientY;
+            });
+
+            window.addEventListener('resize', () => {
+                if (!canvas.parentElement) return;
+                const w = canvas.parentElement.clientWidth;
+                const h = canvas.parentElement.clientHeight;
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+            });
+
+            function animateHero() {
+                requestAnimationFrame(animateHero);
+                if (currentSlide !== 1) return;
+                if (!isDragging) {
+                    outerMesh.rotation.y += 0.003;
+                    outerMesh.rotation.x += 0.0015;
+                    innerMesh.rotation.y -= 0.006;
+                    ringMesh.rotation.z += 0.004;
+                }
+                renderer.render(scene, camera);
+            }
+            animateHero();
+        }
+
+        // ---------------------------------------------------------------------
+        // 6. Three.js 3D 엔진 2: 슬라이드 05 인터랙티브 3D 시연 패널
+        // ---------------------------------------------------------------------
+        let interactive3D = null;
+
+        function initInteractive3D() {
+            const canvas = document.getElementById('interactive-3d-canvas');
+            if (!canvas || typeof THREE === 'undefined') return;
+
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x060A14);
+
+            const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+            camera.position.set(0, 3.2, 8.5);
+            camera.lookAt(0, 0, 0);
+
+            const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+
+            // 그리드 헬퍼 (바닥 기준면)
+            const gridHelper = new THREE.GridHelper(12, 24, 0x1E293B, 0x0F172A);
+            gridHelper.position.y = -2.2;
+            scene.add(gridHelper);
+
+            // 조명 세팅
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0x22D3EE, 1.4);
+            dirLight.position.set(5, 8, 6);
+            scene.add(dirLight);
+
+            const accentLight = new THREE.PointLight(0x6366F1, 1.8, 25);
+            accentLight.position.set(-5, 3, -4);
+            scene.add(accentLight);
+
+            // 모델 컨테이너 그룹
+            const modelRoot = new THREE.Group();
+            scene.add(modelRoot);
+
+            let currentModelType = 'turbine';
+            let isWireframe = false;
+            let neonMode = true;
+            let autoRotate = true;
+            let animatedParts = [];
+
+            function clearModel() {
+                while (modelRoot.children.length > 0) {
+                    modelRoot.remove(modelRoot.children[0]);
+                }
+                animatedParts = [];
+            }
+
+            // 모델 1: 스마트 팩토리 산업용 3D 터빈 모듈
+            function buildTurbineModel() {
+                clearModel();
+                const bodyMat = new THREE.MeshStandardMaterial({
+                    color: 0x334155,
+                    metalness: 0.85,
+                    roughness: 0.25,
+                    wireframe: isWireframe
+                });
+                const bladeMat = new THREE.MeshStandardMaterial({
+                    color: 0x06B6D4,
+                    emissive: 0x083344,
+                    metalness: 0.7,
+                    roughness: 0.2,
+                    wireframe: isWireframe
+                });
+                const ringMat = new THREE.MeshStandardMaterial({
+                    color: 0x6366F1,
+                    emissive: 0x1E1B4B,
+                    metalness: 0.6,
+                    roughness: 0.3,
+                    wireframe: isWireframe
+                });
+
+                // 중앙 샤프트 축
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 4.6, 24), bodyMat);
+                shaft.rotation.z = Math.PI / 2;
+                modelRoot.add(shaft);
+
+                // 외곽 하우징 링 2개
+                const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.14, 16, 48), ringMat);
+                ring1.rotation.y = Math.PI / 2;
+                ring1.position.x = -1.1;
+                modelRoot.add(ring1);
+
+                const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.14, 16, 48), ringMat);
+                ring2.rotation.y = Math.PI / 2;
+                ring2.position.x = 1.1;
+                modelRoot.add(ring2);
+
+                // 회전 블레이드 로터 그룹
+                const rotorGroup = new THREE.Group();
+                const bladeCount = 12;
+                for (let i = 0; i < bladeCount; i++) {
+                    const angle = (i / bladeCount) * Math.PI * 2;
+                    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.55, 0.38), bladeMat);
+                    blade.position.set(0, Math.cos(angle) * 1.0, Math.sin(angle) * 1.0);
+                    blade.rotation.x = angle;
+                    blade.rotation.y = 0.35;
+                    rotorGroup.add(blade);
+                }
+                modelRoot.add(rotorGroup);
+                animatedParts.push({ mesh: rotorGroup, axis: 'x', speed: 0.045 });
+            }
+
+            // 모델 2: WPF 3D 레이어 아키텍처 스택
+            function buildLayerStackModel() {
+                clearModel();
+                const layers = [
+                    { y: -1.35, color: 0x10B981, name: "DirectX GPU Hardware" },
+                    { y: -0.45, color: 0x6366F1, name: "MILCore & Visual Tree" },
+                    { y: 0.45,  color: 0x06B6D4, name: "Viewport3D & DataBinding" },
+                    { y: 1.35,  color: 0xF59E0B, name: "XAML Enterprise UI" }
+                ];
+
+                layers.forEach((l, idx) => {
+                    const geo = new THREE.BoxGeometry(3.4 - idx * 0.25, 0.28, 2.6 - idx * 0.2);
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: l.color,
+                        emissive: l.color,
+                        emissiveIntensity: 0.2,
+                        transparent: true,
+                        opacity: 0.85,
+                        wireframe: isWireframe
+                    });
+                    const plate = new THREE.Mesh(geo, mat);
+                    plate.position.y = l.y;
+                    modelRoot.add(plate);
+                    animatedParts.push({ mesh: plate, floatOffset: idx * 1.2, baseY: l.y });
+                });
+            }
+
+            // 모델 3: 3D 실시간 데이터 매트릭스 큐브
+            function buildDataMatrixModel() {
+                clearModel();
+                const group = new THREE.Group();
+                const size = 3;
+                const gap = 1.05;
+                for (let x = 0; x < size; x++) {
+                    for (let y = 0; y < size; y++) {
+                        for (let z = 0; z < size; z++) {
+                            const isCore = (x === 1 && y === 1 && z === 1);
+                            const geo = new THREE.BoxGeometry(0.55, 0.55, 0.55);
+                            const mat = new THREE.MeshStandardMaterial({
+                                color: isCore ? 0xF59E0B : ((x + y + z) % 2 === 0 ? 0x06B6D4 : 0x6366F1),
+                                emissive: isCore ? 0x78350F : 0x0F172A,
+                                roughness: 0.2,
+                                metalness: 0.6,
+                                wireframe: isWireframe
+                            });
+                            const cube = new THREE.Mesh(geo, mat);
+                            cube.position.set((x - 1) * gap, (y - 1) * gap, (z - 1) * gap);
+                            group.add(cube);
+                            animatedParts.push({ mesh: cube, pulsePhase: (x + y + z) * 0.7 });
+                        }
+                    }
+                }
+                modelRoot.add(group);
+            }
+
+            function loadModel(type) {
+                currentModelType = type;
+                if (type === 'turbine') buildTurbineModel();
+                else if (type === 'stack') buildLayerStackModel();
+                else if (type === 'matrix') buildDataMatrixModel();
+            }
+
+            loadModel('turbine');
+
+            // 마우스 / 터치 회전 및 줌 제어
+            let isDragging = false;
+            let prevX = 0, prevY = 0;
+
+            canvas.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                prevX = e.clientX;
+                prevY = e.clientY;
+            });
+            window.addEventListener('pointerup', () => { isDragging = false; });
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging || currentSlide !== 5) return;
+                const dx = e.clientX - prevX;
+                const dy = e.clientY - prevY;
+                modelRoot.rotation.y += dx * 0.01;
+                modelRoot.rotation.x += dy * 0.01;
+                prevX = e.clientX;
+                prevY = e.clientY;
+            });
+
+            canvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                camera.position.z = Math.max(4.5, Math.min(14, camera.position.z + e.deltaY * 0.006));
+            }, { passive: false });
+
+            function resize() {
+                if (!canvas.parentElement) return;
+                const w = canvas.parentElement.clientWidth;
+                const h = canvas.parentElement.clientHeight;
+                if (w === 0 || h === 0) return;
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+            }
+
+            window.addEventListener('resize', resize);
+
+            // 애니메이션 및 FPS 카운터
+            let clock = new THREE.Clock();
+            let frameCount = 0;
+            let lastFpsTime = performance.now();
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if (currentSlide !== 5) return;
+
+                const elapsed = clock.getElapsedTime();
+
+                if (autoRotate && !isDragging) {
+                    modelRoot.rotation.y += 0.006;
+                }
+
+                animatedParts.forEach(item => {
+                    if (item.axis === 'x') {
+                        item.mesh.rotation.x += item.speed;
+                    } else if (item.baseY !== undefined) {
+                        item.mesh.position.y = item.baseY + Math.sin(elapsed * 2.2 + item.floatOffset) * 0.1;
+                    } else if (item.pulsePhase !== undefined) {
+                        const s = 0.88 + Math.sin(elapsed * 3 + item.pulsePhase) * 0.18;
+                        item.mesh.scale.set(s, s, s);
+                    }
+                });
+
+                renderer.render(scene, camera);
+
+                frameCount++;
+                const now = performance.now();
+                if (now - lastFpsTime >= 1000) {
+                    const fpsEl = document.getElementById('fps-counter');
+                    if (fpsEl) fpsEl.textContent = Math.min(60, frameCount);
+                    frameCount = 0;
+                    lastFpsTime = now;
+                }
+            }
+            animate();
+
+            // 외부 컨트롤 API 반환
+            interactive3D = {
+                resize,
+                setModel: (type) => loadModel(type),
+                toggleWireframe: () => {
+                    isWireframe = !isWireframe;
+                    loadModel(currentModelType);
+                    return isWireframe;
+                },
+                toggleLighting: () => {
+                    neonMode = !neonMode;
+                    if (neonMode) {
+                        dirLight.color.setHex(0x22D3EE);
+                        accentLight.color.setHex(0x6366F1);
+                        scene.background.setHex(0x060A14);
+                    } else {
+                        dirLight.color.setHex(0xFFFBEB);
+                        accentLight.color.setHex(0xF59E0B);
+                        scene.background.setHex(0x111827);
+                    }
+                    return neonMode;
+                },
+                toggleAutoRotate: () => {
+                    autoRotate = !autoRotate;
+                    return autoRotate;
+                }
+            };
+        }
+
+        // 슬라이드 05 버튼 이벤트 핸들러
+        function switch3DModel(type) {
+            if (!interactive3D) return;
+            interactive3D.setModel(type);
+
+            ['turbine', 'stack', 'matrix'].forEach(t => {
+                const btn = document.getElementById(`m3d-btn-${t}`);
+                btn.className = (t === type)
+                    ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 transition cursor-pointer"
+                    : "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer";
+            });
+
+            const titles = {
+                turbine: "스마트 팩토리 산업용 터빈 모듈 (실시간 로터 구동)",
+                stack: "WPF 3D 레이어 아키텍처 (DirectX → Visual Tree → UI)",
+                matrix: "3D 실시간 센서 데이터 매트릭스 큐브 (27노드 텔레메트리)"
+            };
+            document.getElementById('m3d-title').textContent = titles[type];
+        }
+
+        function toggle3DWireframe() {
+            if (!interactive3D) return;
+            const active = interactive3D.toggleWireframe();
+            const btn = document.getElementById('btn-3d-wire');
+            btn.className = active
+                ? "px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500 text-slate-950 transition cursor-pointer"
+                : "px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer";
+        }
+
+        function toggle3DLighting() {
+            if (!interactive3D) return;
+            const isNeon = interactive3D.toggleLighting();
+            const btn = document.getElementById('btn-3d-light');
+            btn.textContent = isNeon ? "네온 조명" : "스튜디오 조명";
+        }
+
+        function toggle3DAutoRotate() {
+            if (!interactive3D) return;
+            const isAuto = interactive3D.toggleAutoRotate();
+            const btn = document.getElementById('btn-3d-rotate');
+            btn.textContent = isAuto ? "자동회전 ON" : "자동회전 OFF";
+            btn.className = isAuto
+                ? "px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition cursor-pointer"
+                : "px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700 transition cursor-pointer";
+        }
+
+        // 윈도우 로드 시 초기화 실행
+        window.onload = function () {
+            initPresentationUI();
+            initHero3D();
+            initInteractive3D();
+        };
+    </script>
+</body>
+</html>
